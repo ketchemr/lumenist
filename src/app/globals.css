@@ -72,6 +72,11 @@ html.light textarea,
 html.light select {
   background-color: #ffffff;
   color: #0f172a;
+}
+
+html.light input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not(.border-accent),
+html.light textarea:not(.border-accent),
+html.light select:not(.border-accent) {
   border-color: #64748b;
 }
 
