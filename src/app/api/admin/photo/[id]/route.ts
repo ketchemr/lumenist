@@ -144,6 +144,7 @@ export async function PUT(
       orientation: "horizontal",
     };
     let updatedSize: PhotoSize = photo.size || defaultSize;
+    let updatedFullSize: { width: number; height: number } | undefined = photo.fullSize;
     let imageReplaced = false;
     let replacedDesktopFilename: string | null = null;
 
@@ -160,6 +161,9 @@ export async function PUT(
       });
 
       updatedSize = saved.size;
+      if (saved.fullSize) {
+        updatedFullSize = saved.fullSize;
+      }
       replacedDesktopFilename = saved.filename;
       const targetImagePath = saved.filePath;
 
@@ -418,6 +422,23 @@ export async function PUT(
       imageFullsize = imageFullsize.replace(id, targetPhotoID);
     }
 
+    // Optional manual full-size resolution override
+    if (formData.has("fullWidth") || formData.has("fullHeight")) {
+      const rawFW = ((formData.get("fullWidth") as string) || "").trim();
+      const rawFH = ((formData.get("fullHeight") as string) || "").trim();
+      if (!rawFW && !rawFH) {
+        if (!imageReplaced) {
+          updatedFullSize = undefined;
+        }
+      } else {
+        const fw = parseInt(rawFW, 10);
+        const fh = parseInt(rawFH, 10);
+        if (!isNaN(fw) && fw > 0 && !isNaN(fh) && fh > 0) {
+          updatedFullSize = { width: fw, height: fh };
+        }
+      }
+    }
+
     const updatedPhoto: Photo = {
       ...photo,
       photoID: targetPhotoID,
@@ -426,6 +447,7 @@ export async function PUT(
       categories: categories.length > 0 ? categories : ["All"],
       keywords,
       size: updatedSize,
+      fullSize: updatedFullSize,
       camera,
       lens,
       focalLength,

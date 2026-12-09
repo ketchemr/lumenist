@@ -4,6 +4,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import sharp from "sharp";
 import { PhotoSize } from "@/types/photo";
+import { getSettings } from "@/lib/settings";
 
 const execFileAsync = promisify(execFile);
 
@@ -11,6 +12,10 @@ export interface SavedImageResult {
   filename: string;
   filePath: string;
   size: PhotoSize;
+  fullSize?: {
+    width: number;
+    height: number;
+  };
 }
 
 /**
@@ -27,8 +32,9 @@ export function resolveImageExtension(originalName: string, mimeType?: string): 
 }
 
 /**
- * Saves an uploaded image buffer in its appropriate format, resizing if wider than 2400px
- * (except GIFs, which are written as-is to preserve animation).
+ * Saves an uploaded image buffer in its appropriate format, resizing if either side
+ * exceeds the configured max upload dimension (default 1600px; GIFs are written as-is).
+ * When downsized, `fullSize` preserves the original master dimensions.
  */
 export async function saveUploadedImage(options: {
   buffer: Buffer;
@@ -36,30 +42,45 @@ export async function saveUploadedImage(options: {
   mimeType?: string;
   photoID: string;
   targetFolder: string;
+  maxDimension?: number;
 }): Promise<SavedImageResult> {
   const { buffer, originalName, mimeType, photoID, targetFolder } = options;
+  const maxDim =
+    options.maxDimension && options.maxDimension >= 400
+      ? Math.round(options.maxDimension)
+      : getSettings().maxUploadDimension || 1600;
   const outExt = resolveImageExtension(originalName, mimeType);
   const filename = `${photoID}${outExt}`;
   const filePath = path.join(targetFolder, filename);
 
   const sharpInstance = sharp(buffer);
   const imgMeta = await sharpInstance.metadata();
-  const width = imgMeta.width || 1600;
-  const height = imgMeta.height || 1067;
-  const orientation: "horizontal" | "vertical" | "square" =
-    width === height ? "square" : height > width ? "vertical" : "horizontal";
-  const aspectRatio = parseFloat((width / height).toFixed(3));
-  const size: PhotoSize = { width, height, aspectRatio, orientation };
+  const isRotated = Boolean(
+    imgMeta.orientation && imgMeta.orientation >= 5 && imgMeta.orientation <= 8
+  );
+  const origWidth = (isRotated ? imgMeta.height : imgMeta.width) || 1600;
+  const origHeight = (isRotated ? imgMeta.width : imgMeta.height) || 1067;
+
+  let savedWidth = origWidth;
+  let savedHeight = origHeight;
+  let fullSize: { width: number; height: number } | undefined;
 
   const inputExt = path.extname(originalName || "").toLowerCase();
   const needsConversion = inputExt === ".tif" || inputExt === ".tiff" || mimeType === "image/tiff";
+  const needsResize = origWidth > maxDim || origHeight > maxDim;
 
   if (outExt === ".gif") {
     fs.writeFileSync(filePath, buffer);
-  } else if (width > 2400 || needsConversion) {
-    let pipeline = width > 2400
-      ? sharp(buffer).resize({ width: 2400, withoutEnlargement: true })
-      : sharp(buffer);
+  } else if (needsResize || needsConversion) {
+    let pipeline = sharp(buffer).rotate();
+    if (needsResize) {
+      pipeline = pipeline.resize({
+        width: maxDim,
+        height: maxDim,
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+    }
 
     if (outExt === ".png") {
       pipeline = pipeline.png({ compressionLevel: 8 });
@@ -70,12 +91,26 @@ export async function saveUploadedImage(options: {
     } else {
       pipeline = pipeline.jpeg({ quality: 92, mozjpeg: true });
     }
-    await pipeline.toFile(filePath);
+    const info = await pipeline.toFile(filePath);
+    savedWidth = info.width || savedWidth;
+    savedHeight = info.height || savedHeight;
+    if (needsResize && (origWidth > savedWidth || origHeight > savedHeight)) {
+      fullSize = { width: origWidth, height: origHeight };
+    }
   } else {
     fs.writeFileSync(filePath, buffer);
   }
 
-  return { filename, filePath, size };
+  const orientation: "horizontal" | "vertical" | "square" =
+    savedWidth === savedHeight
+      ? "square"
+      : savedHeight > savedWidth
+      ? "vertical"
+      : "horizontal";
+  const aspectRatio = parseFloat((savedWidth / savedHeight).toFixed(3));
+  const size: PhotoSize = { width: savedWidth, height: savedHeight, aspectRatio, orientation };
+
+  return { filename, filePath, size, fullSize };
 }
 
 /**

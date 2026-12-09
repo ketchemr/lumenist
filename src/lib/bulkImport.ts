@@ -482,6 +482,11 @@ export async function processImageImport(opts: {
           ? { latitude, longitude }
           : existing.location,
       size: sizeObj,
+      ...(saved.fullSize
+        ? { fullSize: saved.fullSize }
+        : existing?.fullSize
+        ? { fullSize: existing.fullSize }
+        : {}),
       imageDesktop,
       updatedAt: mtimeSec,
     };
@@ -528,6 +533,11 @@ export async function processImageImport(opts: {
         ? { latitude, longitude }
         : undefined,
     size: sizeObj,
+    ...(saved.fullSize
+      ? { fullSize: saved.fullSize }
+      : existing?.fullSize
+      ? { fullSize: existing.fullSize }
+      : {}),
     imageDesktop,
   };
 

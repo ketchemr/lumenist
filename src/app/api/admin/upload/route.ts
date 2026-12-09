@@ -276,6 +276,7 @@ export async function POST(req: NextRequest) {
       aspectRatio: 1.778,
       orientation: "horizontal",
     };
+    let autoFullSize: { width: number; height: number } | undefined;
 
     if (imageBuffer && file) {
       const saved = await saveUploadedImage({
@@ -287,6 +288,7 @@ export async function POST(req: NextRequest) {
       });
       desktopFilename = saved.filename;
       photoSize = saved.size;
+      autoFullSize = saved.fullSize;
     } else if (isVideo && parsedEmbed && parsedEmbed.thumbnailUrl) {
       // Auto-fetch YouTube thumbnail as poster image
       const fetched = await fetchRemotePosterImage(
@@ -384,6 +386,17 @@ export async function POST(req: NextRequest) {
       createdTimestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     }
 
+    // Optional full-size resolution override (or auto-captured before downsize)
+    const manualFullWidth = parseInt((formData.get("fullWidth") as string) || "", 10);
+    const manualFullHeight = parseInt((formData.get("fullHeight") as string) || "", 10);
+    const fullSize =
+      !isNaN(manualFullWidth) &&
+      manualFullWidth > 0 &&
+      !isNaN(manualFullHeight) &&
+      manualFullHeight > 0
+        ? { width: manualFullWidth, height: manualFullHeight }
+        : autoFullSize;
+
     // Construct Photo object for JSON database
     const nowUnix = Math.floor(Date.now() / 1000);
     const newPhoto: Photo = {
@@ -409,6 +422,7 @@ export async function POST(req: NextRequest) {
       ...(savedVideoSrc ? { videoSrc: savedVideoSrc } : {}),
       ...(savedVideoEmbedUrl ? { videoEmbedUrl: savedVideoEmbedUrl } : {}),
       size: photoSize,
+      ...(fullSize ? { fullSize } : {}),
       camera,
       lens,
       focalLength,

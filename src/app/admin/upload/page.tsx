@@ -307,6 +307,8 @@ export default function AdminUploadPage() {
   const [tagsInput, setTagsInput] = useState("");
   const [tripod, setTripod] = useState("");
   const [availability, setAvailability] = useState("Available for Order");
+  const [fullWidth, setFullWidth] = useState("");
+  const [fullHeight, setFullHeight] = useState("");
 
   // Detected technical details
   const [detectedCamera, setDetectedCamera] = useState<any>(null);
@@ -1055,6 +1057,10 @@ export default function AdminUploadPage() {
     formData.append("tags", tagsInput.trim());
     formData.append("tripod", tripod.trim() || "None");
     formData.append("availability", availability);
+    if (fullWidth.trim() && fullHeight.trim()) {
+      formData.append("fullWidth", fullWidth.trim());
+      formData.append("fullHeight", fullHeight.trim());
+    }
 
     if (captureDate) {
       const d = new Date(captureDate);
@@ -1237,6 +1243,8 @@ export default function AdminUploadPage() {
     setSubmitError("");
     setTouchedTitle(false);
     setTouchedPhotoID(false);
+    setFullWidth("");
+    setFullHeight("");
   };
 
   const handleAddSocialLink = () => {
@@ -2761,6 +2769,50 @@ export default function AdminUploadPage() {
                         Archive Only / Not for Sale
                       </option>
                     </select>
+                  </div>
+
+                  {/* Full-Size Resolution (Optional) */}
+                  <div className="space-y-2 md:col-span-2">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-foreground">
+                        Full-Size Master Resolution (px, optional)
+                      </label>
+                      {(() => {
+                        const fw = parseInt(fullWidth, 10);
+                        const fh = parseInt(fullHeight, 10);
+                        if (!isNaN(fw) && fw > 0 && !isNaN(fh) && fh > 0) {
+                          return (
+                            <span className="text-xs font-mono text-accent">
+                              {((fw * fh) / 1_000_000).toFixed(1)} MP
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="text-[11px] text-muted">
+                            Auto-captured if uploading a file larger than {settings.maxUploadDimension || 1600}px
+                          </span>
+                        );
+                      })()}
+                    </div>
+                    <div className="flex items-center gap-2 max-w-sm">
+                      <input
+                        type="number"
+                        min={1}
+                        value={fullWidth}
+                        onChange={(e) => setFullWidth(e.target.value)}
+                        placeholder="Width (e.g. 9504)"
+                        className="upload-field-input w-full rounded px-3 py-2 text-xs text-foreground placeholder-muted"
+                      />
+                      <span className="text-xs text-muted">×</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={fullHeight}
+                        onChange={(e) => setFullHeight(e.target.value)}
+                        placeholder="Height (e.g. 6336)"
+                        className="upload-field-input w-full rounded px-3 py-2 text-xs text-foreground placeholder-muted"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -4898,6 +4950,75 @@ export default function AdminUploadPage() {
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Image Upload & Display Size */}
+          <div className="space-y-4 bg-surface border border-surface-border p-6 rounded-sm">
+            <div className="flex items-center space-x-2 text-xs font-medium text-foreground uppercase tracking-wider border-b border-surface-border pb-3">
+              <ImageIcon className="w-3.5 h-3.5 text-accent" />
+              <span>Image Upload & Display Resolution</span>
+            </div>
+            <p className="text-xs text-muted">
+              Maximum longest side (in pixels) for the web/desktop display copy stored when uploading full-size photographs. Larger uploads are automatically downsized to fit within this limit while their original master resolution is preserved for display in Technical Details.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { value: 1200, label: "1200 px" },
+                { value: 1600, label: "1600 px (Default)" },
+                { value: 2048, label: "2048 px" },
+                { value: 2400, label: "2400 px" },
+              ].map((preset) => {
+                const isSelected = (settings.maxUploadDimension ?? 1600) === preset.value;
+                return (
+                  <button
+                    type="button"
+                    key={preset.value}
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        maxUploadDimension: preset.value,
+                      }))
+                    }
+                    className={`px-3 py-1.5 rounded border text-xs transition-all cursor-pointer ${
+                      isSelected
+                        ? "border-accent bg-accent/15 text-foreground font-medium ring-1 ring-accent"
+                        : "border-surface-border bg-surface hover:bg-surface-hover hover:border-accent/40 text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center space-x-3 pt-1">
+              <label
+                htmlFor="settings-max-upload-dim"
+                className="text-xs text-muted"
+              >
+                Custom Max Side (px):
+              </label>
+              <input
+                id="settings-max-upload-dim"
+                type="number"
+                min={400}
+                max={10000}
+                step={100}
+                value={settings.maxUploadDimension ?? 1600}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  setSettings((prev) => ({
+                    ...prev,
+                    maxUploadDimension: isNaN(val) ? 1600 : val,
+                  }));
+                }}
+                className="w-28 bg-surface border border-surface-border rounded px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:border-accent"
+              />
+              <span className="text-[11px] text-muted">
+                Applies to new uploads, image replacements, and bulk imports (400–10000 px)
+              </span>
             </div>
           </div>
 

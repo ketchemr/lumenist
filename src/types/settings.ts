@@ -14,6 +14,7 @@ export interface SiteSettings {
   defaultSortOrder: "date-desc" | "date-asc" | "created-desc" | "title-asc";
   defaultGalleryView?: "large" | "compact"; // "large" (Exhibition 2-column) vs "compact" (Justified grid)
   slideshowInterval: number; // in seconds (e.g. 10)
+  maxUploadDimension?: number; // max side in px for stored display image on upload (default 1600)
   siteTitle: string;
   siteTagline: string;
   artistName: string;
@@ -194,6 +195,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   defaultSortOrder: "date-desc",
   defaultGalleryView: "large",
   slideshowInterval: 10,
+  maxUploadDimension: 1600,
   siteTitle: "Fine Art Photography",
   siteTagline: "Landscape, Nature, and Fine Art Photography",
   artistName: "Photographer",

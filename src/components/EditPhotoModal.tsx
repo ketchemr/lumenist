@@ -89,6 +89,8 @@ export function EditPhotoModal({
   const [iso, setIso] = useState("");
   const [exposureComp, setExposureComp] = useState("");
   const [whiteBalance, setWhiteBalance] = useState("");
+  const [fullWidth, setFullWidth] = useState("");
+  const [fullHeight, setFullHeight] = useState("");
 
   // Coordinates
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -137,6 +139,8 @@ export function EditPhotoModal({
     setIso(p.sensitivity || (p as any).iso || "");
     setExposureComp(p.exposureCompensation || "");
     setWhiteBalance(p.whiteBalance || "");
+    setFullWidth(p.fullSize?.width ? String(p.fullSize.width) : "");
+    setFullHeight(p.fullSize?.height ? String(p.fullSize.height) : "");
 
     setIsVideoEntry(isVideoPhoto(p));
     setVideoSrcInput(p.videoSrc || "");
@@ -341,6 +345,8 @@ export function EditPhotoModal({
       formData.append("iso", iso);
       formData.append("exposureCompensation", exposureComp);
       formData.append("whiteBalance", whiteBalance);
+      formData.append("fullWidth", fullWidth.trim());
+      formData.append("fullHeight", fullHeight.trim());
 
       if (latitude !== null && longitude !== null) {
         formData.append("latitude", String(latitude));
@@ -820,6 +826,45 @@ export function EditPhotoModal({
                   placeholder="e.g. Manfrotto Befree GT XPRO Carbon"
                   className="w-full bg-surface border border-surface-border rounded px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent"
                 />
+              </div>
+
+              <div className="space-y-1 sm:col-span-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] text-muted">
+                    Full-Size Resolution (px, optional)
+                  </label>
+                  {(() => {
+                    const fw = parseInt(fullWidth, 10);
+                    const fh = parseInt(fullHeight, 10);
+                    if (!isNaN(fw) && fw > 0 && !isNaN(fh) && fh > 0) {
+                      return (
+                        <span className="text-[11px] font-mono text-accent">
+                          {((fw * fh) / 1_000_000).toFixed(1)} MP
+                        </span>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    value={fullWidth}
+                    onChange={(e) => setFullWidth(e.target.value)}
+                    placeholder={photo?.size?.width ? `Width (display: ${photo.size.width})` : "Width (px)"}
+                    className="w-full bg-surface border border-surface-border rounded px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent"
+                  />
+                  <span className="text-xs text-muted">×</span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={fullHeight}
+                    onChange={(e) => setFullHeight(e.target.value)}
+                    placeholder={photo?.size?.height ? `Height (display: ${photo.size.height})` : "Height (px)"}
+                    className="w-full bg-surface border border-surface-border rounded px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent"
+                  />
+                </div>
               </div>
             </div>
           </div>

@@ -52,6 +52,11 @@ export function getSettings(): SiteSettings {
     const raw = fs.readFileSync(filePath, "utf-8");
     const parsed = JSON.parse(raw);
     const result: SiteSettings = { ...DEFAULT_SETTINGS, ...parsed };
+    const parsedMaxDim = Number(result.maxUploadDimension);
+    result.maxUploadDimension =
+      Number.isFinite(parsedMaxDim) && parsedMaxDim >= 400 && parsedMaxDim <= 10000
+        ? Math.round(parsedMaxDim)
+        : DEFAULT_SETTINGS.maxUploadDimension;
     if (Array.isArray(parsed.socialLinks)) {
       result.socialLinks = sanitizeSocialLinks(parsed.socialLinks);
     } else {
@@ -78,6 +83,13 @@ export function saveSettings(updates: Partial<SiteSettings>): SiteSettings {
     // Clear legacy Instagram fields once generic socialLinks are explicitly saved
     normalizedUpdates.instagramHandle = "";
     normalizedUpdates.instagramUrl = "";
+  }
+  if ("maxUploadDimension" in normalizedUpdates) {
+    const parsedMaxDim = Number(normalizedUpdates.maxUploadDimension);
+    normalizedUpdates.maxUploadDimension =
+      Number.isFinite(parsedMaxDim) && parsedMaxDim >= 400 && parsedMaxDim <= 10000
+        ? Math.round(parsedMaxDim)
+        : DEFAULT_SETTINGS.maxUploadDimension;
   }
   const updated: SiteSettings = {
     ...current,
