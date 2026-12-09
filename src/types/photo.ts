@@ -55,6 +55,10 @@ export interface Photo {
   
   // Geometry
   size?: PhotoSize;
+  fullSize?: {
+    width: number;
+    height: number;
+  };
   
   // Image Paths / URLs
   imageDesktop: string;         // Path or URL to desktop-optimized display file (or video poster)

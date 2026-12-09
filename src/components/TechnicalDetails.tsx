@@ -9,10 +9,13 @@ interface TechnicalDetailsProps {
 export function TechnicalDetails({ photo }: TechnicalDetailsProps) {
   const isAnalogFilm = photo.film && photo.film.toLowerCase() !== "digital";
 
-  // Safely extract width and height from object or legacy string format
+  // Prefer full-resolution master dimensions when available; fall back to display size
   let width: number | undefined;
   let height: number | undefined;
-  if (photo.size && typeof photo.size === "object") {
+  if (photo.fullSize && photo.fullSize.width > 0 && photo.fullSize.height > 0) {
+    width = photo.fullSize.width;
+    height = photo.fullSize.height;
+  } else if (photo.size && typeof photo.size === "object") {
     width = photo.size.width;
     height = photo.size.height;
   } else if (typeof photo.size === "string") {
