@@ -46,6 +46,7 @@ import {
   Copy,
   Check,
   Terminal,
+  Download,
 } from "lucide-react";
 import { AdminMapPicker } from "@/components/AdminMapPicker";
 import { EditPhotoModal } from "@/components/EditPhotoModal";
@@ -633,6 +634,62 @@ export default function AdminUploadPage() {
   };
 
   const clearSelection = () => setSelectedPhotoIDs([]);
+
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportPhotos = async (
+    format: "json" | "csv",
+    scope: "selected" | "filtered"
+  ) => {
+    if (scope === "selected" && selectedPhotoIDs.length === 0) return;
+    if (scope === "filtered" && catalogTotal === 0) return;
+
+    setIsExporting(true);
+    try {
+      const payload =
+        scope === "selected"
+          ? { format, ids: selectedPhotoIDs }
+          : {
+              format,
+              q: catalogSearch.trim(),
+              album: catalogAlbumFilter,
+            };
+
+      const res = await fetch("/api/admin/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to export photographs");
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/);
+      const filename =
+        match?.[1] ||
+        `lumenist-export-${new Date().toISOString().slice(0, 10)}.${format}`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setBulkStatusMsg({
+        type: "error",
+        text: err?.message || "Export failed",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Bulk actions executor
   const handleExecuteBulkAction = async () => {
@@ -3017,6 +3074,38 @@ export default function AdminUploadPage() {
                 Reset Filters
               </button>
             )}
+
+            {/* Export Filtered / All Catalog */}
+            <div className="flex items-center space-x-1.5 flex-shrink-0">
+              <button
+                type="button"
+                disabled={isExporting || catalogTotal === 0}
+                onClick={() => handleExportPhotos("json", "filtered")}
+                className="px-2.5 py-2 bg-surface hover:bg-surface-hover border border-surface-border hover:border-accent text-foreground rounded text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                title={
+                  catalogSearch || catalogAlbumFilter !== "all"
+                    ? `Export ${catalogTotal} matching photograph${catalogTotal === 1 ? "" : "s"} as JSON`
+                    : `Export all ${catalogTotal} photographs as JSON`
+                }
+              >
+                <Download className="w-3.5 h-3.5 text-accent" />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                disabled={isExporting || catalogTotal === 0}
+                onClick={() => handleExportPhotos("csv", "filtered")}
+                className="px-2.5 py-2 bg-surface hover:bg-surface-hover border border-surface-border hover:border-accent text-foreground rounded text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                title={
+                  catalogSearch || catalogAlbumFilter !== "all"
+                    ? `Export ${catalogTotal} matching photograph${catalogTotal === 1 ? "" : "s"} as CSV`
+                    : `Export all ${catalogTotal} photographs as CSV`
+                }
+              >
+                <Download className="w-3.5 h-3.5 text-muted" />
+                <span>CSV</span>
+              </button>
+            </div>
           </div>
 
           {/* Bulk Selection Action Bar (Appears when items are selected) */}
@@ -3116,6 +3205,28 @@ export default function AdminUploadPage() {
                 >
                   <Tag className="w-3.5 h-3.5 text-muted" />
                   <span>Remove Tag</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isExporting}
+                  onClick={() => handleExportPhotos("json", "selected")}
+                  className="px-2.5 py-1.5 bg-surface hover:bg-surface-hover border border-surface-border text-foreground hover:border-accent rounded text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  title={`Export ${selectedPhotoIDs.length} selected photograph${selectedPhotoIDs.length === 1 ? "" : "s"} as JSON`}
+                >
+                  <Download className="w-3.5 h-3.5 text-accent" />
+                  <span>Export JSON</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isExporting}
+                  onClick={() => handleExportPhotos("csv", "selected")}
+                  className="px-2.5 py-1.5 bg-surface hover:bg-surface-hover border border-surface-border text-foreground hover:border-accent rounded text-xs transition-colors flex items-center space-x-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  title={`Export ${selectedPhotoIDs.length} selected photograph${selectedPhotoIDs.length === 1 ? "" : "s"} as CSV`}
+                >
+                  <Download className="w-3.5 h-3.5 text-muted" />
+                  <span>Export CSV</span>
                 </button>
 
                 <button
