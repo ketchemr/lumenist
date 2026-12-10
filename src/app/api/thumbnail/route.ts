@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import sharp from "sharp";
 import { getPhotoById, syncPhotoSizeFromDimensions } from "@/lib/photos";
+import { isAuthenticatedAdmin } from "@/lib/auth";
 
 const THUMB_CACHE_DIR = path.join(process.cwd(), ".thumbnails");
 if (!fs.existsSync(THUMB_CACHE_DIR)) {
@@ -20,10 +21,19 @@ const ALLOWED_IMAGE_EXTS = new Set([
   ".tiff",
 ]);
 
-const ALLOWED_WIDTHS = [150, 300, 400, 600, 800, 1200, 1600];
+const ALLOWED_WIDTHS = [150, 300, 400, 600, 800, 1200, 1600, 2048];
+const DEFAULT_PUBLIC_PREVIEW_MAX_WIDTH = 600;
+
+function getPublicPreviewMaxWidth(): number {
+  const parsed = parseInt(process.env.PUBLIC_PREVIEW_MAX_WIDTH || "", 10);
+  if (Number.isFinite(parsed) && parsed >= 150 && parsed <= 2048) {
+    return parsed;
+  }
+  return DEFAULT_PUBLIC_PREVIEW_MAX_WIDTH;
+}
 
 function snapToAllowedWidth(rawWidth: number): number {
-  const clamped = Math.min(1600, Math.max(100, rawWidth || 600));
+  const clamped = Math.min(2048, Math.max(100, rawWidth || 600));
   let best = ALLOWED_WIDTHS[0];
   let bestDiff = Math.abs(clamped - best);
   for (const w of ALLOWED_WIDTHS) {
@@ -34,6 +44,40 @@ function snapToAllowedWidth(rawWidth: number): number {
     }
   }
   return best;
+}
+
+function isSameOriginImageRequest(request: NextRequest): boolean {
+  const secFetchDest = (request.headers.get("sec-fetch-dest") || "").toLowerCase();
+  const secFetchMode = (request.headers.get("sec-fetch-mode") || "").toLowerCase();
+  // Reject direct tab navigation ("Open image in new tab" or pasting URL into address bar)
+  if (secFetchDest === "document" || secFetchMode === "navigate") {
+    return false;
+  }
+
+  const secFetchSite = (request.headers.get("sec-fetch-site") || "").toLowerCase();
+  if (secFetchSite) {
+    // Allow embedded requests from the same origin/site; reject "none" (direct URL bar) and "cross-site" (hotlinking)
+    return secFetchSite === "same-origin" || secFetchSite === "same-site";
+  }
+
+  // Fallback for browsers without Fetch Metadata headers: verify Referer host matches Host
+  const referer = request.headers.get("referer");
+  const hostHeader =
+    request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  if (!referer || !hostHeader) {
+    return false;
+  }
+
+  try {
+    const refHost = new URL(referer).host.toLowerCase();
+    const expectedHosts = hostHeader
+      .split(",")
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean);
+    return expectedHosts.includes(refHost);
+  } catch {
+    return false;
+  }
 }
 
 function getAllowedImageRoots(): string[] {
@@ -120,7 +164,35 @@ export async function GET(request: NextRequest) {
   const widthStr = searchParams.get("w") || searchParams.get("size") || "600";
   const width = snapToAllowedWidth(parseInt(widthStr, 10));
 
-  if (!src && id) {
+  let isAdmin: boolean | null = null;
+  const checkAdmin = async (): Promise<boolean> => {
+    if (isAdmin === null) {
+      isAdmin = await isAuthenticatedAdmin();
+    }
+    return isAdmin;
+  };
+
+  // Restrict raw filesystem ?src= lookups to authenticated admins so public callers must use ?id=
+  if (src && !id) {
+    if (!(await checkAdmin())) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+  }
+
+  // Protect higher-resolution display tiers from direct URL scraping & external hotlinking,
+  // while keeping preview-sized images (<= PUBLIC_PREVIEW_MAX_WIDTH) publicly crawlable for SEO & social sharing.
+  const hotlinkProtectionEnabled =
+    process.env.DISABLE_IMAGE_HOTLINK_PROTECTION !== "true";
+  const isProtectedTier =
+    hotlinkProtectionEnabled && width > getPublicPreviewMaxWidth();
+
+  if (isProtectedTier && !isSameOriginImageRequest(request)) {
+    if (!(await checkAdmin())) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+  }
+
+  if (id) {
     const photo = getPhotoById(id);
     if (!photo || !photo.imageDesktop) {
       return new NextResponse("Image not found", { status: 404 });
@@ -160,15 +232,19 @@ export async function GET(request: NextRequest) {
     const safeKey = cleanSrc.replace(/[^a-zA-Z0-9_-]/g, "_") + `_${stats.mtimeMs}_w${width}.${ext}`;
     const cachedFilePath = path.join(THUMB_CACHE_DIR, safeKey);
 
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": contentType,
+      "Cache-Control": isProtectedTier
+        ? "private, max-age=86400"
+        : "public, max-age=31536000, immutable",
+      "Vary": isProtectedTier ? "Accept, Sec-Fetch-Site, Sec-Fetch-Dest" : "Accept",
+    };
+
     // If already generated and cached, serve directly from disk cache
     if (fs.existsSync(cachedFilePath)) {
       const cachedBuffer = fs.readFileSync(cachedFilePath);
       return new NextResponse(cachedBuffer, {
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=31536000, immutable",
-          "Vary": "Accept",
-        },
+        headers: responseHeaders,
       });
     }
 
@@ -187,10 +263,11 @@ export async function GET(request: NextRequest) {
       withoutEnlargement: true,
     });
 
+    const isDisplayTier = width > DEFAULT_PUBLIC_PREVIEW_MAX_WIDTH;
     if (isWebP) {
-      pipeline = pipeline.webp({ quality: 80, effort: 4 });
+      pipeline = pipeline.webp({ quality: isDisplayTier ? 84 : 80, effort: 4 });
     } else {
-      pipeline = pipeline.jpeg({ quality: 84, mozjpeg: true });
+      pipeline = pipeline.jpeg({ quality: isDisplayTier ? 88 : 84, mozjpeg: true });
     }
 
     const thumbBuffer = await pipeline.toBuffer();
@@ -199,11 +276,7 @@ export async function GET(request: NextRequest) {
     fs.writeFile(cachedFilePath, thumbBuffer, () => {});
 
     return new NextResponse(thumbBuffer, {
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Vary": "Accept",
-      },
+      headers: responseHeaders,
     });
   } catch (err: any) {
     console.error("Thumbnail generation error:", err);

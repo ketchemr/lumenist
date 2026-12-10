@@ -1,6 +1,7 @@
 import { Photo } from "@/types/photo";
 import { Camera, Film, Compass, Crosshair, Sliders, Calendar, MapPin, ShoppingBag } from "lucide-react";
 import { PhotoMap } from "./PhotoMap";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface TechnicalDetailsProps {
   photo: Photo;
@@ -142,7 +143,7 @@ export function TechnicalDetails({ photo }: TechnicalDetailsProps) {
             latitude={photo.location.latitude}
             longitude={photo.location.longitude}
             title={photo.title}
-            thumbnailUrl={photo.imageDesktop}
+            thumbnailUrl={getPhotoImageUrl(photo, 400)}
             height="260px"
           />
         </div>

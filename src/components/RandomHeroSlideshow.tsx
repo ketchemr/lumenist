@@ -10,6 +10,7 @@ import {
   Play,
 } from "lucide-react";
 import { WatermarkBadge } from "@/components/WatermarkBadge";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface RandomHeroSlideshowProps {
   photos: Photo[];
@@ -146,7 +147,7 @@ export function RandomHeroSlideshow({
       const prevPhoto = photos[state.list[state.index - 1]];
       if (prevPhoto?.imageDesktop) {
         const img = new Image();
-        img.src = prevPhoto.imageDesktop;
+        img.src = getPhotoImageUrl(prevPhoto, 1600);
       }
     }
 
@@ -158,7 +159,7 @@ export function RandomHeroSlideshow({
       const nextPhoto = photos[state.list[state.index + 1]];
       if (nextPhoto?.imageDesktop) {
         const img = new Image();
-        img.src = nextPhoto.imageDesktop;
+        img.src = getPhotoImageUrl(nextPhoto, 1600);
       }
     } else {
       // 3. At tip of history: pre-pick the upcoming random slide and preload it in advance
@@ -168,7 +169,7 @@ export function RandomHeroSlideshow({
       const randPhoto = photos[nextRand];
       if (randPhoto?.imageDesktop) {
         const img = new Image();
-        img.src = randPhoto.imageDesktop;
+        img.src = getPhotoImageUrl(randPhoto, 1600);
       }
     }
   }, [state.index, state.list, photos, pickRandomIndex]);
@@ -231,7 +232,7 @@ export function RandomHeroSlideshow({
 
       // Check if the image is already cached / decoded in browser memory
       const img = new Image();
-      img.src = targetPhoto.imageDesktop;
+      img.src = getPhotoImageUrl(targetPhoto, 1600);
 
       if (img.complete) {
         startCrossfade();
@@ -463,7 +464,7 @@ export function RandomHeroSlideshow({
                     className="col-start-1 row-start-1 relative justify-self-center self-center max-w-full max-h-full inline-flex items-center justify-center animate-hero-fade-out z-0 pointer-events-none"
                   >
                     <img
-                      src={outgoingPhoto.imageDesktop}
+                      src={getPhotoImageUrl(outgoingPhoto, 1600)}
                       alt={outgoingPhoto.title}
                       width={outgoingPhoto.size?.width}
                       height={outgoingPhoto.size?.height}
@@ -493,7 +494,7 @@ export function RandomHeroSlideshow({
                   }`}
                 >
                   <img
-                    src={current.imageDesktop}
+                    src={getPhotoImageUrl(current, 1600)}
                     alt={current.title}
                     width={current.size?.width}
                     height={current.size?.height}

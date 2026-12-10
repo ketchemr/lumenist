@@ -3,6 +3,7 @@ import { Photo } from "@/types/photo";
 import { WatermarkBadge } from "@/components/WatermarkBadge";
 import { VideoPlayBadge } from "@/components/VideoPlayBadge";
 import { isVideoPhoto } from "@/lib/media";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface PhotoCardProps {
   photo: Photo;
@@ -32,7 +33,7 @@ export function PhotoCard({
     >
       {/* Full, uncropped photograph thumbnail */}
       <img
-        src={photo.imageDesktop}
+        src={getPhotoImageUrl(photo, 600, "webp")}
         alt={photo.title}
         loading="lazy"
         draggable={false}

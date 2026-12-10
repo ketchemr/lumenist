@@ -3,6 +3,24 @@ import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
 import { MEDIA_MIME_MAP } from "@/lib/media";
+import { isAuthenticatedAdmin } from "@/lib/auth";
+
+const PROTECTED_IMAGE_EXTS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".avif",
+  ".gif",
+  ".tif",
+  ".tiff",
+]);
+
+async function isImageAccessBlocked(ext: string): Promise<boolean> {
+  if (!PROTECTED_IMAGE_EXTS.has(ext)) return false;
+  if (process.env.ALLOW_PUBLIC_ORIGINALS === "true") return false;
+  return !(await isAuthenticatedAdmin());
+}
 
 function resolvePhotosDir(): string {
   if (process.env.PHOTOS_DIR && fs.existsSync(process.env.PHOTOS_DIR)) {
@@ -64,6 +82,9 @@ export async function HEAD(
 
     const stat = fs.statSync(foundPath);
     const ext = path.extname(foundPath).toLowerCase();
+    if (await isImageAccessBlocked(ext)) {
+      return new NextResponse(null, { status: 403 });
+    }
     const contentType = MEDIA_MIME_MAP[ext] || "application/octet-stream";
     const etag = `W/"${stat.size.toString(16)}-${stat.mtimeMs.toString(16)}"`;
     const hasVersion = req.nextUrl.searchParams.has("v");
@@ -101,6 +122,9 @@ export async function GET(
     const stat = fs.statSync(foundPath);
     const fileSize = stat.size;
     const ext = path.extname(foundPath).toLowerCase();
+    if (await isImageAccessBlocked(ext)) {
+      return new NextResponse("Original images are protected", { status: 403 });
+    }
     const contentType = MEDIA_MIME_MAP[ext] || "application/octet-stream";
     const etag = `W/"${fileSize.toString(16)}-${stat.mtimeMs.toString(16)}"`;
 

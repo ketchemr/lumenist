@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllCategories, getAllPhotos } from "@/lib/photos";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 import { getSettings } from "@/lib/settings";
 import { Folder, Images } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -77,9 +78,7 @@ export default function GalleriesIndexPage() {
                     style={{ aspectRatio: ar }}
                   >
                     <img
-                      src={`/api/thumbnail?src=${encodeURIComponent(
-                        cat.coverPhoto.imageDesktop
-                      )}&w=600&fmt=webp`}
+                      src={getPhotoImageUrl(cat.coverPhoto, 600, "webp")}
                       alt={cat.coverPhoto.title || cat.name}
                       loading={idx < 4 ? "eager" : "lazy"}
                       decoding="async"

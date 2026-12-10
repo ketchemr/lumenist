@@ -16,6 +16,7 @@ import {
   LassoSelect,
 } from "lucide-react";
 import Link from "next/link";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 export type LayerMode = "dark" | "topo" | "satellite";
 
@@ -724,7 +725,7 @@ export function GlobalMap({
           <div style="padding: 2px; font-family: inherit; width: 200px; color: inherit;">
             <a href="/photo/${photo.photoID}" style="display: block; text-decoration: none; color: inherit;">
               <div style="width: 100%; height: 110px; overflow: hidden; border-radius: 2px; margin-bottom: 6px; background: rgba(0,0,0,0.1);">
-                <img src="/api/thumbnail?src=${encodeURIComponent(photo.imageDesktop)}&w=400" style="width: 100%; height: 100%; object-fit: cover;" />
+                <img src="${getPhotoImageUrl(photo, 400)}" style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
               <div style="font-weight: 600; font-size: 13px; line-height: 1.2; margin-bottom: 4px; color: inherit;">
                 ${photo.title}
@@ -750,7 +751,7 @@ export function GlobalMap({
                 .map(
                   (p) => `
                 <a href="/photo/${p.photoID}" style="display: block; height: 52px; border-radius: 2px; overflow: hidden; background: rgba(0,0,0,0.1); border: 1px solid var(--surface-border, #333);">
-                  <img src="/api/thumbnail?src=${encodeURIComponent(p.imageDesktop)}&w=150" style="width: 100%; height: 100%; object-fit: cover;" title="${p.title}" />
+                  <img src="${getPhotoImageUrl(p, 150)}" style="width: 100%; height: 100%; object-fit: cover;" title="${p.title}" />
                 </a>
               `
                 )
@@ -1134,9 +1135,7 @@ export function GlobalMap({
                       className="group block flex-shrink-0 relative overflow-hidden rounded-sm border border-surface-border hover:border-accent transition-colors"
                     >
                       <img
-                        src={`/api/thumbnail?src=${encodeURIComponent(
-                          currentPhoto.imageDesktop
-                        )}&w=300`}
+                        src={getPhotoImageUrl(currentPhoto, 300)}
                         alt={currentPhoto.title}
                         className="w-20 h-20 sm:w-24 sm:h-24 object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -1207,9 +1206,7 @@ export function GlobalMap({
                             title={p.title}
                           >
                             <img
-                              src={`/api/thumbnail?src=${encodeURIComponent(
-                                p.imageDesktop
-                              )}&w=150`}
+                              src={getPhotoImageUrl(p, 150)}
                               alt={p.title}
                               className="w-full h-full object-cover"
                             />

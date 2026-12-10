@@ -6,6 +6,7 @@ import { Photo } from "@/types/photo";
 import { WatermarkBadge } from "@/components/WatermarkBadge";
 import { VideoPlayBadge } from "@/components/VideoPlayBadge";
 import { isVideoPhoto } from "@/lib/media";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface JustifiedGalleryProps {
   photos: Photo[];
@@ -188,7 +189,7 @@ export function JustifiedGallery({
               >
                 {/* Full uncropped thumbnail served via Lanczos3 anti-aliasing thumbnailer in WebP with prioritized above-the-fold loading */}
                 <img
-                  src={`/api/thumbnail?src=${encodeURIComponent(photo.imageDesktop)}&w=600&fmt=webp`}
+                  src={getPhotoImageUrl(photo, 600, "webp")}
                   alt={photo.title}
                   loading={rowIdx < 2 ? "eager" : "lazy"}
                   fetchPriority={rowIdx === 0 && photoIdx < 4 ? "high" : "auto"}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPhotoById, getAdjacentPhotos } from "@/lib/photos";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 import { getSettings } from "@/lib/settings";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { TechnicalDetails } from "@/components/TechnicalDetails";
@@ -126,12 +127,12 @@ export default async function PhotoPage({
   return (
     <div className="w-full pt-4 sm:pt-5 pb-8 space-y-5 sm:space-y-6">
       {/* High-priority preloading of current photograph and adjacent photographs */}
-      <link rel="preload" as="image" href={photo.imageDesktop} fetchPriority="high" />
+      <link rel="preload" as="image" href={getPhotoImageUrl(photo, 1600)} fetchPriority="high" />
       {next && (
-        <link rel="prefetch" as="image" href={next.imageDesktop} />
+        <link rel="prefetch" as="image" href={getPhotoImageUrl(next, 1600)} />
       )}
       {prev && (
-        <link rel="prefetch" as="image" href={prev.imageDesktop} />
+        <link rel="prefetch" as="image" href={getPhotoImageUrl(prev, 1600)} />
       )}
 
       {/* Schema.org Photograph Structured Data for Search Console & Google Images */}

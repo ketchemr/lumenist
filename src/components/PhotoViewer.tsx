@@ -14,6 +14,7 @@ import {
 import { Photo } from "@/types/photo";
 import { WatermarkBadge } from "@/components/WatermarkBadge";
 import { isVideoPhoto, parseVideoEmbed } from "@/lib/media";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface PhotoViewerProps {
   photo: Photo;
@@ -252,14 +253,14 @@ export function PhotoViewer({
       router.prefetch(`/photo/${nextPhoto.photoID}${fromQuery}`);
       if (nextPhoto.imageDesktop) {
         const img = new Image();
-        img.src = nextPhoto.imageDesktop;
+        img.src = getPhotoImageUrl(nextPhoto, 1600);
       }
     }
     if (prevPhoto) {
       router.prefetch(`/photo/${prevPhoto.photoID}${fromQuery}`);
       if (prevPhoto.imageDesktop) {
         const img = new Image();
-        img.src = prevPhoto.imageDesktop;
+        img.src = getPhotoImageUrl(prevPhoto, 1600);
       }
     }
   }, [nextPhoto, prevPhoto, router, fromQuery]);
@@ -504,7 +505,7 @@ export function PhotoViewer({
             <div className="relative inline-flex items-center justify-center max-w-full w-full">
               <video
                 src={photo.videoSrc}
-                poster={photo.imageDesktop}
+                poster={getPhotoImageUrl(photo, 1200)}
                 controls
                 playsInline
                 preload="metadata"
@@ -521,7 +522,7 @@ export function PhotoViewer({
           ) : (
             <div className="relative inline-flex items-center justify-center max-w-full">
               <img
-                src={photo.imageDesktop}
+                src={getPhotoImageUrl(photo, 1600)}
                 alt={photo.title}
                 width={photo.size?.width}
                 height={photo.size?.height}
@@ -624,7 +625,7 @@ export function PhotoViewer({
               ) : isVideo && photo.videoSrc ? (
                 <video
                   src={photo.videoSrc}
-                  poster={photo.imageDesktop}
+                  poster={getPhotoImageUrl(photo, 1200)}
                   controls
                   playsInline
                   preload="metadata"
@@ -636,7 +637,7 @@ export function PhotoViewer({
               ) : (
                 <>
                   <img
-                    src={photo.imageDesktop}
+                    src={getPhotoImageUrl(photo, 2048)}
                     alt={photo.title}
                     fetchPriority="high"
                     decoding="async"

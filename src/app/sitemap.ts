@@ -60,11 +60,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const photoUrl = `${baseUrl}/photo/${photo.photoID}`;
     
-    // Provide clean static image URL without query string ampersands
+    // Provide a searchable preview-sized thumbnail URL (no ampersands, no raw /photos/ path)
     let images: string[] | undefined;
     if (photo.imageDesktop) {
-      const cleanSub = photo.imageDesktop.split("?")[0].replace(/^\/+/, "");
-      images = [`${baseUrl}/${cleanSub}`];
+      images = [`${baseUrl}/api/thumbnail?id=${encodeURIComponent(photo.photoID)}`];
     }
 
     return {

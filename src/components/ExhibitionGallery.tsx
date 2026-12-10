@@ -6,6 +6,7 @@ import { Photo } from "@/types/photo";
 import { WatermarkBadge } from "@/components/WatermarkBadge";
 import { VideoPlayBadge } from "@/components/VideoPlayBadge";
 import { isVideoPhoto } from "@/lib/media";
+import { getPhotoImageUrl } from "@/lib/imageUrl";
 
 interface ExhibitionGalleryProps {
   photos: Photo[];
@@ -120,9 +121,7 @@ export function ExhibitionGallery({
                       style={{ aspectRatio: ar }}
                     >
                       <img
-                        src={`/api/thumbnail?src=${encodeURIComponent(
-                          photo.imageDesktop
-                        )}&w=1200&fmt=webp`}
+                        src={getPhotoImageUrl(photo, 1200, "webp")}
                         alt={photo.title}
                         loading={globalIndex < 4 ? "eager" : "lazy"}
                         fetchPriority={globalIndex < 2 ? "high" : "auto"}
