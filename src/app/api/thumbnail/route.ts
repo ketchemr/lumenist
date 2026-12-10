@@ -4,6 +4,10 @@ import path from "path";
 import sharp from "sharp";
 import { getPhotoById, syncPhotoSizeFromDimensions } from "@/lib/photos";
 import { isAuthenticatedAdmin } from "@/lib/auth";
+import {
+  applyInvisibleWatermarkToRaw,
+  getWatermarkConfig,
+} from "@/lib/invisibleWatermark";
 
 const THUMB_CACHE_DIR = path.join(process.cwd(), ".thumbnails");
 if (!fs.existsSync(THUMB_CACHE_DIR)) {
@@ -228,8 +232,13 @@ export async function GET(request: NextRequest) {
     const ext = isWebP ? "webp" : "jpg";
     const contentType = isWebP ? "image/webp" : "image/jpeg";
 
-    // Cache key incorporates image path, mtime, requested width, and format
-    const safeKey = cleanSrc.replace(/[^a-zA-Z0-9_-]/g, "_") + `_${stats.mtimeMs}_w${width}.${ext}`;
+    const wmConfig = getWatermarkConfig();
+    const shouldWatermark = wmConfig.enabled && width >= wmConfig.minWidth;
+
+    // Cache key incorporates image path, mtime, requested width, format, and watermark config hash
+    const safeKey =
+      cleanSrc.replace(/[^a-zA-Z0-9_-]/g, "_") +
+      `_${stats.mtimeMs}_w${width}${shouldWatermark ? wmConfig.cacheTag : ""}.${ext}`;
     const cachedFilePath = path.join(THUMB_CACHE_DIR, safeKey);
 
     const responseHeaders: Record<string, string> = {
@@ -262,6 +271,25 @@ export async function GET(request: NextRequest) {
       kernel: sharp.kernel.lanczos3,
       withoutEnlargement: true,
     });
+
+    if (shouldWatermark) {
+      const { data: rawRgb, info } = await pipeline
+        .toColorspace("srgb")
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+
+      const watermarkedRgb = await applyInvisibleWatermarkToRaw(
+        rawRgb,
+        info.width,
+        info.height,
+        wmConfig
+      );
+
+      pipeline = sharp(watermarkedRgb, {
+        raw: { width: info.width, height: info.height, channels: 3 },
+      });
+    }
 
     const isDisplayTier = width > DEFAULT_PUBLIC_PREVIEW_MAX_WIDTH;
     if (isWebP) {
