@@ -11,7 +11,7 @@
     "deploy": "bash scripts/deploy.sh",
     "lint": "next lint",
     "import:batch": "tsx scripts/import-batch.ts",
-    "thumbnails:precache": "node scripts/precache-thumbnails.js",
+    "thumbnails:precache": "tsx scripts/precache-thumbnails.js",
     "sync:remote": "rsync -avz --progress --exclude '.DS_Store' \"${LOCAL_PHOTO_DIR:-public/photos/}\" \"${REMOTE_PHOTO_TARGET:-server:/var/www/photos/}\""
   },
   "dependencies": {
