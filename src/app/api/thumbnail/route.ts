@@ -293,9 +293,9 @@ export async function GET(request: NextRequest) {
 
     const isDisplayTier = width > DEFAULT_PUBLIC_PREVIEW_MAX_WIDTH;
     if (isWebP) {
-      pipeline = pipeline.webp({ quality: isDisplayTier ? 84 : 80, effort: 4 });
+      pipeline = pipeline.webp({ quality: isDisplayTier ? 88 : 82, effort: 4 });
     } else {
-      pipeline = pipeline.jpeg({ quality: isDisplayTier ? 88 : 84, mozjpeg: true });
+      pipeline = pipeline.jpeg({ quality: isDisplayTier ? 90 : 85, mozjpeg: true });
     }
 
     const thumbBuffer = await pipeline.toBuffer();
